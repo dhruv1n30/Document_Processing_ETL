@@ -10,9 +10,6 @@ dependencies = [
     "loguru>=0.8.0",
     "pydantic-settings>=2.16.4",
     "pymupdf>=2.2",
-    "python-dotenv>=1.2.4",
-    "python-multipart>=0.0.34",
-    "uvicorn[standard]>=0.56.0",
 ]
 
 
@@ -29,7 +26,7 @@ unsafe-fixes = true
 
 [tool.ruff.lint]
 select = ["E", "F", "B", "UP", "I", "W", "C4","TID"]
-ignore = ["E501", "D101", "D100"]
+ignore = ["E501"]
 
 [tool.ruff.format]
 quote-style = "single"
@@ -44,12 +41,10 @@ dev = [
     "pytest>=9.2.0",
 ]
 
-[tool.ruff.lint.pydocstyle]
-convention = "google"
-
 [tool.fastapi]
 entrypoint = "app.main:app"
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 filterwarnings = ["ignore::FutureWarning"]

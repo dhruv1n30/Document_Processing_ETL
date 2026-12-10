@@ -346,12 +346,12 @@ $('#next-page').addEventListener('click', () => turnPage(1));
 // ---------------------------------------------------------------- usage
 
 async function loadUsage() {
-  const s = await api('/stats');
+  const [s, documents] = await Promise.all([api('/stats'), api('/documents')]);
   const q = s.quota;
   const dayPercent = Math.min(100, Math.round((100 * q.calls_last_24h) / q.daily_limit));
   const t = s.queries;
-  const docRows = s.documents.map((d) => `<tr><td>${esc(d.filename)}</td><td>${d.status}</td><td>${d.llm_calls}</td>
-      <td>${Math.round(d.failure_rate * 100)}%</td><td>${fmt(d.tokens)}</td><td>${d.processing_seconds || 0}s</td></tr>`).join('');
+  const docRows = documents.map((d) => `<tr><td>${esc(d.filename)}</td><td>${d.status}</td><td>${d.llm_calls}</td>
+      <td>${d.llm_calls ? Math.round((100 * d.llm_failures) / d.llm_calls) : 0}%</td><td>${fmt(d.tokens)}</td><td>${d.processing_seconds || 0}s</td></tr>`).join('');
   const queryRows = s.recent_queries.map((r) => `<tr><td>${esc(r.question)}</td><td>${r.status}</td>
       <td>${r.verified_ratio === null ? '-' : Math.round(r.verified_ratio * 100) + '%'}</td><td>${r.llm_calls}</td><td>${fmt(r.tokens)}</td><td>${r.seconds ?? '-'}s</td></tr>`).join('');
 

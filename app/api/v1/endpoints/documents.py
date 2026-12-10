@@ -4,7 +4,6 @@ import json
 import pymupdf
 
 from fastapi import File, Response, APIRouter, UploadFile, HTTPException
-from fastapi.responses import FileResponse
 
 from app.core import db
 from app.load import repository as repo
@@ -66,10 +65,7 @@ def table_rows(doc_id: str, table_id: int):
     table = db.fetch_one('SELECT * FROM doc_tables WHERE id = ? AND doc_id = ?', (table_id, doc_id))
     if table is None:
         raise HTTPException(status_code=404, detail='Table not found')
-    cells = db.fetch_all('SELECT row_idx, col_idx, text FROM table_cells WHERE table_id = ? ORDER BY row_idx, col_idx', (table_id,))
-    rows: list[list[str]] = [[] for _ in range(table['n_rows'])]
-    for cell in cells:
-        rows[cell['row_idx']].append(cell['text'])
+    rows = repo.table_rows(table_id, table['n_rows'])
     return {'id': table_id, 'title': table['title'], 'page_no': table['page_no'], 'header': json.loads(table['header']), 'rows': rows}
 
 
@@ -92,12 +88,6 @@ def delete_document(doc_id: str):
     except OSError:
         pass
     return {'deleted': doc_id}
-
-
-@router.get('/{doc_id}/file')
-def download_file(doc_id: str):
-    doc = get_document_or_404(doc_id)
-    return FileResponse(doc['file_path'], media_type='application/pdf', filename=doc['filename'])
 
 
 @router.get('/{doc_id}/pages/{page_no}/image')

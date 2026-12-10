@@ -10,7 +10,7 @@ where **every sentence is checked against the cited source** or the system refus
  ingest.py  --> documents + pages (SQLite)       retrieval.py  (SQLite FTS5, BM25, per document)
       |  queue                                         |  numbered sources S1..Sn
       v                                                v
- worker.py  (N processes, atomic claim)          answer.py --> ONE Gemini call (streamed)
+ worker.py  (one thread, atomic claim)           answer.py --> ONE Gemini call (streamed)
       |                                                |
       v   per page, one checkpoint each                v
  EXTRACT   pdf_parser.py  (PyMuPDF: text, tables, figure regions)   verify.py  (plain code, no LLM)
@@ -113,8 +113,8 @@ the model to copy numbers exactly as printed.
   failure is handed to the checkpoint mechanism above.
 * **Cache.** Identical requests (same prompt, same image) are answered from `llm_cache`: re-uploading a file, re-running the
   evaluation or repeating a question costs zero calls. Uploading the same bytes twice is detected by SHA-256.
-* **Tracking.** `llm_calls` stores prompt/output tokens, seconds and status of every call. `GET /stats` and the Usage tab show
-  tokens, time and **failure rate per document and per query**, and the quota used.
+* **Tracking.** `llm_calls` stores prompt/output tokens, seconds and status of every call. The Usage tab (`GET /stats` and
+  `GET /documents`) shows tokens, time and **failure rate per document and per query**, and the quota used.
 
 ## 5. No silent data loss
 
@@ -126,8 +126,8 @@ the next), linked (`continued_from`), given the first part's header so every num
 
 ## 6. Scalability
 
-* **Ingestion scales horizontally.** `python -m app.pipeline.worker` can be started any number of times. `claim_next_document`
-  is one atomic `UPDATE ... RETURNING`, so no two workers take the same document. All workers share the Gemini budget through `llm_calls`.
+* **Ingestion can scale out.** The app runs one worker thread, but the queue allows more: `claim_next_document`
+  is one atomic `UPDATE ... RETURNING`, so no two workers (threads or processes) take the same document, and all of them share the Gemini budget through `llm_calls`.
   Throughput is then limited by the API quota, not by the code. Pages of one document could also be fanned out, because the unit of work is already the page.
 * **Query latency stays predictable.** A question reads at most `(3 tables + 5 chunks) x selected documents` chunks through an FTS index
   (`O(log n)` lookups per document), builds a bounded prompt, makes one Gemini call, and verifies with a few small queries. The corpus
