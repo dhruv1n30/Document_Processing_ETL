@@ -1,12 +1,92 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Document ETL</title>
-    <link rel="icon" href="data:," />
-  </head>
-  <body>
-    <h1>Document ETL &amp; cited Q&amp;A</h1>
-    <p>The API is running. The interactive API documentation is at <a href="/docs">/docs</a>.</p>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document ETL &amp; Cited Q&amp;A</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Document ETL <span>&amp; cited Q&amp;A</span></div>
+  <nav id="tabs">
+    <button data-tab="library" class="active">Library</button>
+    <button data-tab="ask">Ask</button>
+    <button data-tab="usage">Usage</button>
+  </nav>
+  <div id="quota" class="pill" title="Gemini free-tier budget used in the last 24 hours"></div>
+</header>
+
+<main>
+  <!-- ============ LIBRARY ============ -->
+  <section id="tab-library">
+    <label id="dropzone" class="dropzone">
+      <input id="file-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp" hidden>
+      <strong>Drop PDFs or scanned images here</strong>
+      <span>or click to choose files. Processing runs in the background and survives failures.</span>
+    </label>
+    <ul id="upload-messages" class="messages"></ul>
+
+    <table class="docs">
+      <thead>
+        <tr>
+          <th>Document</th><th>Status</th><th>Pages</th><th>Tables</th><th>Figures</th>
+          <th>Issues</th><th>Gemini</th><th>Time</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="docs-body"></tbody>
+    </table>
+    <p id="docs-empty" class="muted" hidden>No documents yet. Upload one above.</p>
+  </section>
+
+  <!-- ============ ASK (split screen) ============ -->
+  <section id="tab-ask" hidden>
+    <div class="split">
+      <div class="pane chat-pane">
+        <div class="picker-box">
+          <div class="muted small">Search in (none selected = all ready documents)</div>
+          <div id="doc-picker" class="picker"></div>
+        </div>
+        <div id="chat" class="chat"></div>
+        <form id="ask-form" class="ask-form">
+          <textarea id="question" rows="2" placeholder="Ask about the documents, e.g. What was Acme's R&amp;D spending in fiscal 2022?"></textarea>
+          <button id="ask-button" type="submit">Ask</button>
+        </form>
+      </div>
+
+      <div class="pane viewer-pane">
+        <div class="viewer-bar">
+          <button id="prev-page" title="Previous page">&larr;</button>
+          <div id="viewer-title" class="viewer-title">Click a citation to see its source</div>
+          <button id="next-page" title="Next page">&rarr;</button>
+        </div>
+        <div class="viewer-scroll">
+          <div id="page-wrap" class="page-wrap" hidden>
+            <img id="page-img" alt="Document page">
+            <div id="overlay" class="overlay"></div>
+          </div>
+          <p id="viewer-hint" class="muted center">The cited page opens here with the supporting region highlighted.</p>
+        </div>
+        <div class="legend"><i class="sw region"></i> supporting region / table <i class="sw cell"></i> cited number</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ USAGE ============ -->
+  <section id="tab-usage" hidden>
+    <div id="usage-body"></div>
+  </section>
+</main>
+
+<div id="table-modal" class="modal" hidden>
+  <div class="modal-card">
+    <button class="close" data-action="close-modal">&times;</button>
+    <div id="table-modal-body"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
 </html>
