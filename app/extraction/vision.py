@@ -10,7 +10,7 @@ import pymupdf
 from app.services import llm
 from app.models.page import Block, Table, Figure, PageData
 from app.models.schemas import PageVision
-from app.prompts.etl_prompts import SCAN_PROMPT, FIGURE_PROMPT
+from app.services.etl_prompts import SCAN_PROMPT, FIGURE_PROMPT
 from app.extraction.pdf_parser import render_png
 
 MIN_ALNUM_RATIO = 0.6  # less readable characters than this = the OCR text looks broken

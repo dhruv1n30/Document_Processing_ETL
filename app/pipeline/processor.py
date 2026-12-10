@@ -22,7 +22,7 @@ from app.services import llm
 from app.extraction import vision
 from app.core.config import settings
 from app.models.schemas import DocProfile
-from app.prompts.etl_prompts import PROFILE_PROMPT
+from app.services.etl_prompts import PROFILE_PROMPT
 from app.extraction.pdf_parser import extract_page
 from app.transformation.chunking import transform_page
 

@@ -19,7 +19,7 @@ from app.qa import retrieval
 from app.core import db
 from app.services import llm
 from app.qa.verify import verify_answer
-from app.prompts.qa_prompt import ANSWER_SYSTEM, build_answer_prompt
+from app.services.qa_prompt import ANSWER_SYSTEM, build_answer_prompt
 
 REFUSAL_TEXT = 'I cannot answer this from the uploaded documents.'
 
