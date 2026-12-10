@@ -7,8 +7,8 @@ This is the only place ingestion spends Gemini quota. One call per page, and onl
 
 import pymupdf
 
-from app.models.page import Block, Table, Figure, PageData
 from app.services import llm
+from app.models.page import Block, Table, Figure, PageData
 from app.models.schemas import PageVision
 from app.prompts.etl_prompts import SCAN_PROMPT, FIGURE_PROMPT
 from app.extraction.pdf_parser import render_png

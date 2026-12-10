@@ -6,13 +6,13 @@ import pytest
 import pymupdf
 
 from app.core import db
-from app.core.config import settings
-from app.services import llm
 from app.load import repository as repo
-from app.extraction import vision
 from app.pipeline import processor
-from app.pipeline.ingest import ingest_file
+from app.services import llm
+from app.extraction import vision
+from app.core.config import settings
 from app.models.schemas import DocProfile, PageVision, VisionBlock
+from app.pipeline.ingest import ingest_file
 
 
 def fake_generate_structured(prompt, schema, purpose, image=None, doc_id=None):

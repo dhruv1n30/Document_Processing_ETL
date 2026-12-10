@@ -10,8 +10,8 @@ import pymupdf
 from pymupdf import mupdf
 
 from app.core import db
-from app.core.config import settings
 from app.load import repository as repo
+from app.core.config import settings
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}  # e.g. DocVQA / PubTabNet images
 ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | {'.pdf'}

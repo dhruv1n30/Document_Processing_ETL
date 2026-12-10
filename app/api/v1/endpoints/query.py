@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 
 from fastapi import APIRouter
-from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.sse import ServerSentEvent, EventSourceResponse
 
 from app.qa.answer import ask
 from app.models.schemas import QueryRequest

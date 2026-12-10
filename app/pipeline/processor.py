@@ -17,10 +17,10 @@ import pymupdf
 from loguru import logger
 
 from app.core import db
-from app.services import llm
-from app.core.config import settings
 from app.load import repository as repo
+from app.services import llm
 from app.extraction import vision
+from app.core.config import settings
 from app.models.schemas import DocProfile
 from app.prompts.etl_prompts import PROFILE_PROMPT
 from app.extraction.pdf_parser import extract_page
