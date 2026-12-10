@@ -4,7 +4,16 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.166.0",
+    "google-genai>=2.10.0",
+    "loguru>=0.8.0",
+    "pydantic-settings>=2.16.4",
+    "pymupdf>=2.2",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "uvicorn[standard]>=0.56.0",
+]
 
 
 [tool.ruff.lint.isort]
@@ -29,5 +38,18 @@ docstring-code-format = true
 line-ending = "lf"
 preview = true
 
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::FutureWarning"]
