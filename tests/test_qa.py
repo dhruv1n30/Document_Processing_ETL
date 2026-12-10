@@ -6,14 +6,14 @@ import pytest
 
 from google.genai import errors
 
-from app.core import db
 from app.qa import answer, retrieval
-from app.services import llm
+from app.core import db
 from app.pipeline import processor
+from app.services import llm
 from app.qa.verify import verify_answer
-from app.pipeline.ingest import ingest_file
 from app.core.config import settings
 from app.models.schemas import DocProfile, PageVision
+from app.pipeline.ingest import ingest_file
 
 SOURCES = [
     {'source_id': 1, 'text': 'Table: Statements\n| Item | Fiscal 2022 |\n| R&D | 612.4 |', 'table_id': None},

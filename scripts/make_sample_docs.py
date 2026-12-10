@@ -57,7 +57,7 @@ def income_statement(page, title, columns, values):
     write(page, pymupdf.Rect(72, 72, 540, 92), title, size=13, bold=True)
     write(page, pymupdf.Rect(72, 94, 540, 110), '(In millions of U.S. dollars)', size=9)
     write(page, pymupdf.Rect(72, 128, 540, 146), 'Consolidated Statements of Operations', size=11, bold=True)
-    rows = [['Item', *columns]] + [[name, *(f'{v:,.1f}' for v in vals)] for name, vals in zip(INCOME_ROWS, values)]
+    rows = [['Item', *columns]] + [[name, *(f'{v:,.1f}' for v in vals)] for name, vals in zip(INCOME_ROWS, values, strict=False)]
     return draw_table(page, 72, 150, [240, 114, 114], rows)
 
 

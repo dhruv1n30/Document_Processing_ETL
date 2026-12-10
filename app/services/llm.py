@@ -16,8 +16,8 @@ from collections.abc import Iterator
 
 import httpx
 
-from loguru import logger
 from google import genai
+from loguru import logger
 from pydantic import BaseModel
 from google.genai import types, errors
 

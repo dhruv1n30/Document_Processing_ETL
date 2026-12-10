@@ -13,8 +13,8 @@ os.environ['MODEL_NAME'] = 'test-model'
 
 import pytest  # noqa: E402
 
-from app.core import db  # noqa: E402
 from scripts import make_sample_docs  # noqa: E402
+from app.core import db  # noqa: E402
 from app.core.config import settings  # noqa: E402
 
 

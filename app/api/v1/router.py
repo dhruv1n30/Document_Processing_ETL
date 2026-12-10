@@ -1,6 +1,6 @@
 from urllib.parse import urlparse
 
-from fastapi import Request, APIRouter, Depends, HTTPException
+from fastapi import Depends, Request, APIRouter, HTTPException
 
 from app.api.v1.endpoints import query, stats, documents
 

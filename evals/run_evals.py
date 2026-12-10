@@ -16,9 +16,9 @@ import time
 from pathlib import Path
 
 from app.core import db
+from app.load import repository as repo
 from app.services import llm
 from app.qa.answer import answer_question
-from app.load import repository as repo
 from evals.questions import QUESTIONS
 from app.pipeline.ingest import ingest_file
 from app.pipeline.processor import run_job
