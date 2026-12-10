@@ -16,10 +16,6 @@ from app.extraction.pdf_parser import render_png
 MIN_ALNUM_RATIO = 0.6  # less readable characters than this = the OCR text looks broken
 
 
-def needs_vision(data: PageData) -> bool:
-    return data.kind == 'scanned' or len(data.figures) > 0
-
-
 def to_box_1000(bbox: list[float]) -> list[int]:
     """[x0, y0, x1, y1] fractions -> Gemini's [ymin, xmin, ymax, xmax] on a 0-1000 scale."""
     x0, y0, x1, y1 = bbox

@@ -401,9 +401,6 @@ dependencies = [
     { name = "loguru" },
     { name = "pydantic-settings" },
     { name = "pymupdf" },
-    { name = "python-dotenv" },
-    { name = "python-multipart" },
-    { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.dev-dependencies]
@@ -419,9 +416,6 @@ requires-dist = [
     { name = "loguru", specifier = ">=0.8.0" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pymupdf", specifier = ">=2.2" },
-    { name = "python-dotenv", specifier = ">=1.2.4" },
-    { name = "python-multipart", specifier = ">=0.0.34" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.56.0" },
 ]
 
 [package.metadata.requires-dev]

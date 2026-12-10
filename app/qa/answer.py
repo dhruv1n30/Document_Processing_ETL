@@ -37,17 +37,19 @@ def public_source(source: dict) -> dict:
     }
 
 
+def refusal(reason: str, claims: list[dict] | None = None, ratio: float | None = None) -> dict:
+    return {'status': 'refused', 'answer': REFUSAL_TEXT, 'reason': reason, 'claims': claims or [], 'verified_ratio': ratio}
+
+
 def judge(answer: str, sources: list[dict]) -> dict:
     """Decide: refused (by the model, or because nothing could be verified) or answered."""
     text = answer.strip()
     if text.upper().startswith('REFUSE'):
-        reason = text.split(':', 1)[1].strip() if ':' in text else 'The documents do not contain enough information.'
-        return {'status': 'refused', 'answer': REFUSAL_TEXT, 'reason': reason, 'claims': [], 'verified_ratio': None}
+        return refusal(text.split(':', 1)[1].strip() if ':' in text else 'The documents do not contain enough information.')
 
     report = verify_answer(text, sources)
     if report['verified'] == 0:
-        reason = 'The drafted answer could not be verified against the cited sources, so it was withheld.'
-        return {'status': 'refused', 'answer': REFUSAL_TEXT, 'reason': reason, 'claims': report['claims'], 'verified_ratio': 0.0}
+        return refusal('The drafted answer could not be verified against the cited sources, so it was withheld.', report['claims'], 0.0)
 
     ratio = report['verified'] / (report['verified'] + report['failed'])
     return {'status': 'answered', 'answer': text, 'reason': None, 'claims': report['claims'], 'verified_ratio': round(ratio, 2)}
@@ -85,7 +87,7 @@ def ask(question: str, doc_ids: list[str] | None = None) -> Iterator[dict]:
     sources = retrieval.search(question, searchable) if searchable else []
     if not sources:  # nothing to base an answer on: refuse without spending any Gemini quota
         reason = 'There is no ready document to search.' if not searchable else 'No passage in the documents matches this question.'
-        yield finish(query_id, {'status': 'refused', 'answer': REFUSAL_TEXT, 'reason': reason, 'claims': [], 'verified_ratio': None}, [], usage, started)
+        yield finish(query_id, refusal(reason), [], usage, started)
         return
 
     yield {'event': 'sources', 'data': [public_source(s) for s in sources]}

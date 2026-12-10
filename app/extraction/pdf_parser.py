@@ -73,7 +73,7 @@ def read_text_blocks(page: pymupdf.Page, data: PageData, table_rects: list[pymup
         data.blocks.append(Block(text=text, bbox=to_fractions(rect, page.rect)))
 
 
-def add_table_titles(page: pymupdf.Page, data: PageData) -> None:
+def add_table_titles(data: PageData) -> None:
     """A table's title is the short text block just above it, e.g. 'Consolidated Statements of Operations'."""
     for table in data.tables:
         above = [
@@ -110,7 +110,7 @@ def extract_page(page: pymupdf.Page, page_no: int) -> PageData:
 
     table_rects = read_tables(page, data)
     read_text_blocks(page, data, table_rects)
-    add_table_titles(page, data)
+    add_table_titles(data)
     data.figures, is_big_image = find_figures(page, table_rects)
 
     text_chars = sum(len(b.text) for b in data.blocks)

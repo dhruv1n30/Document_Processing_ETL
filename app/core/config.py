@@ -30,7 +30,6 @@ class Settings(BaseSettings):
     DB_PATH: Path = BASE_DIR / 'data' / 'etl.db'
 
     # Ingestion
-    RUN_WORKER: bool = True  # False = API only; run `python -m app.pipeline.worker` separately
     MAX_ATTEMPTS: int = 5  # automatic retries before a document is marked failed
     MAX_VISION_PAGES_PER_DOC: int = 20  # cap on Gemini page-image calls per document
     MAX_UPLOAD_MB: int = 50

@@ -13,13 +13,10 @@ from app.pipeline.worker import start_worker_thread
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
-    stop = None
-    if settings.RUN_WORKER:
-        _, stop = start_worker_thread()  # the background ingestion worker
+    stop = start_worker_thread()  # the background ingestion worker
     logger.info(f'{settings.APP_NAME} started (model: {settings.MODEL_NAME})')
     yield
-    if stop:
-        stop.set()
+    stop.set()
     logger.info(f'{settings.APP_NAME} shutting down')
 
 

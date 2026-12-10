@@ -17,9 +17,6 @@ class PageVision(BaseModel):
 
 class DocProfile(BaseModel):
     title: str | None = Field(None, description='Official title of the document.')
-    company: str | None = Field(None, description='Company or organisation the document is about.')
-    document_type: str | None = Field(None, description='For example: 10-K annual report, technical manual.')
-    period: str | None = Field(None, description='Fiscal year or period covered, for example FY2022.')
     entities: list[str] = Field(default_factory=list, description='Up to 10 key people, companies, products, places.')
     summary: str | None = Field(None, description='Two sentence summary.')
 

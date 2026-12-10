@@ -20,13 +20,6 @@ The web UI has three tabs: **Library** (upload, status per page, tables, flagged
 (split screen: streamed answer on the left, page viewer with highlights on the right) and **Usage**
 (Gemini calls, tokens, time, failure rate per document and per question).
 
-For more ingestion throughput, run extra workers in other terminals (they share the queue and the Gemini budget):
-
-```bash
-RUN_WORKER=false uv run uvicorn app.main:app     # API only
-uv run python -m app.pipeline.worker             # start as many of these as you like
-```
-
 ## Free-tier safety (Gemini)
 
 * Uses the official `google-genai` SDK with `genai.Client(api_key=...)`, structured output (`response_schema`)

@@ -24,6 +24,27 @@ def search_name(filename: str) -> str:
     return stem.replace('_', ' ').replace('-', ' ')
 
 
+def _insert_chunk(conn, name: str, doc_id: str, page_no: int, table_id: int | None, chunk: dict) -> None:
+    """Store one chunk and its search-index row (`name` is the file name, so company names match)."""
+    chunk_id = conn.execute(
+        'INSERT INTO chunks (doc_id, page_no, kind, table_id, label, text, bbox) VALUES (?,?,?,?,?,?,?)',
+        (doc_id, page_no, chunk['kind'], table_id, chunk['label'], chunk['text'], json.dumps(chunk['bbox'])),
+    ).lastrowid
+    conn.execute(
+        'INSERT INTO chunks_fts (text, chunk_id, doc_id, kind) VALUES (?,?,?,?)',
+        (f'{name} {chunk["text"]}', chunk_id, doc_id, chunk['kind']),
+    )
+
+
+def table_rows(table_id: int, n_rows: int) -> list[list[str]]:
+    """The cells of a stored table, put back into rows."""
+    cells = db.fetch_all('SELECT row_idx, text FROM table_cells WHERE table_id=? ORDER BY row_idx, col_idx', (table_id,))
+    rows: list[list[str]] = [[] for _ in range(n_rows)]
+    for cell in cells:
+        rows[cell['row_idx']].append(cell['text'])
+    return rows
+
+
 # ---------------------------------------------------------------- documents
 
 
@@ -180,14 +201,7 @@ def save_page(doc_id: str, filename: str, data: PageData, chunks: list[dict], se
 
         for chunk in chunks:
             table_id = table_ids[chunk['table_idx']] if chunk['table_idx'] is not None else None
-            chunk_id = conn.execute(
-                'INSERT INTO chunks (doc_id, page_no, kind, table_id, label, text, bbox) VALUES (?,?,?,?,?,?,?)',
-                (doc_id, data.page_no, chunk['kind'], table_id, chunk['label'], chunk['text'], json.dumps(chunk['bbox'])),
-            ).lastrowid
-            conn.execute(
-                'INSERT INTO chunks_fts (text, chunk_id, doc_id, kind) VALUES (?,?,?,?)',
-                (f'{name} {chunk["text"]}', chunk_id, doc_id, chunk['kind']),
-            )
+            _insert_chunk(conn, name, doc_id, data.page_no, table_id, chunk)
 
         for code, message in data.issues:
             conn.execute(
@@ -227,13 +241,7 @@ def link_split_tables(doc_id: str, filename: str) -> int:
         header = json.loads(previous['header'])  # already the root header if `previous` is a continuation too
         title = (previous['title'] or 'Table').replace(' (continued)', '') + ' (continued)'
 
-        cells = db.fetch_all(
-            'SELECT row_idx, col_idx, text FROM table_cells WHERE table_id=? ORDER BY row_idx, col_idx',
-            (following['id'],),
-        )
-        rows = [[] for _ in range(following['n_rows'])]
-        for cell in cells:
-            rows[cell['row_idx']].append(cell['text'])
+        rows = table_rows(following['id'], following['n_rows'])
         if rows and rows[0] == header:
             rows = rows[1:]  # the report repeated its header on the new page
 
@@ -248,14 +256,7 @@ def link_split_tables(doc_id: str, filename: str) -> int:
             )
             conn.execute('DELETE FROM chunks WHERE table_id=?', (following['id'],))
             for chunk in table_chunks(title, header, rows, following['bbox']):
-                chunk_id = conn.execute(
-                    'INSERT INTO chunks (doc_id, page_no, kind, table_id, label, text, bbox) VALUES (?,?,?,?,?,?,?)',
-                    (doc_id, following['page_no'], 'table', following['id'], chunk['label'], chunk['text'], json.dumps(chunk['bbox'])),
-                ).lastrowid
-                conn.execute(
-                    'INSERT INTO chunks_fts (text, chunk_id, doc_id, kind) VALUES (?,?,?,?)',
-                    (f'{name} {chunk["text"]}', chunk_id, doc_id, 'table'),
-                )
+                _insert_chunk(conn, name, doc_id, following['page_no'], following['id'], chunk)
             message = f'Table runs from page {previous["page_no"]} onto page {following["page_no"]}; the parts were linked'
             for page_no in (previous['page_no'], following['page_no']):
                 conn.execute(

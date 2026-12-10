@@ -229,9 +229,8 @@ def stream_text(
     cached = _cache_get(key)
     if cached:
         logger.info(f'Gemini cache hit ({purpose}) - no quota used')
-        usage.update(prompt_tokens=0, output_tokens=0, calls=0, cached=True)
-        for i in range(0, len(cached), 40):
-            yield cached[i : i + 40]
+        usage['cached'] = True  # ask() starts `usage` with zero tokens and zero calls
+        yield cached
         return
 
     call_id = _reserve_call(purpose, None, query_id, len(prompt) // 4 + len(system) // 4)

@@ -42,7 +42,7 @@ def process_page(pdf: pymupdf.Document, doc: dict, page_no: int) -> None:
         page = pdf[page_no - 1]
         data = extract_page(page, page_no)  # E: PyMuPDF (free)
 
-        if vision.needs_vision(data):  # E: Gemini, only for scans and charts
+        if data.kind == 'scanned' or data.figures:  # E: Gemini, only for scans and charts
             if vision_budget_left(doc['id']):
                 vision.read_page_with_vision(page, data, doc['id'])
             else:
