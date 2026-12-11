@@ -28,27 +28,16 @@ where **every sentence is checked against the cited source** or the system refus
 | Charts / scans | Gemini's reading turned into the same `chunks` / `table_cells` | the same queries |
 | Search | one SQLite FTS5 index (porter stemmer) over all chunks, BM25 ranking | retrieval, scoped per document |
 
-**Why hybrid and not one of the two pure options?** The question types are different:
-
-*Pure relational + generated SQL (text-to-SQL).* Failure modes: every filing names its rows differently
-("Research and development" vs "R&D expense"), so the model has to guess a schema it has not seen; a wrong
-`WHERE` returns a confident but wrong number with no sign that anything is off; it costs a second Gemini call per
-question (the free tier is the scarce resource); and it cannot answer "what risks were disclosed?".
+**Why hybrid and not pure chunk + vector retrieval?** The question types are different:
 
 *Pure chunk + vector retrieval.* Failure modes: a chunker that cuts through a table separates numbers from their
 column headers (the model then reads "612.4" without knowing it is FY2022); a table split over a page break loses its header
-on page 2; embeddings treat `612.4` and `621.4` as the same thing; and it needs an embedding call for every chunk at
-ingestion, which burns free quota.
+on page 2; embeddings treat `612.4` and `621.4` as the same thing.
 
 *The hybrid used here.* Tables are cut **as whole tables** (long ones in row groups with the header repeated), kept
-next to their column names, and also stored cell by cell. BM25 finds them by words and numbers. The cell table is not
-queried by generated SQL; it is used to **verify** numbers and to **highlight the exact cell**. We take the best
+next to their column names, and also stored cell by cell. BM25 finds them by words and numbers. We take the best
 3 tables and the best 5 text/figure chunks *per selected document*, so a cross-document comparison always gets evidence
 from every document and the prompt size stays bounded.
-
-Known ceiling: BM25 is lexical ("R&D" is expanded by hand, "outlays" would not match "spending"). The upgrade path is to add
-`gemini-embedding` vectors and merge with BM25 by reciprocal rank fusion. It is left out because it costs one call
-per chunk at ingestion.
 
 ## 2. Checkpointing, retry and resume
 
@@ -98,15 +87,13 @@ the model to copy numbers exactly as printed.
 2. The model is told to answer `REFUSE: <reason>` when the sources are not enough (it is told never to use outside knowledge).
 3. If an answer has **no** verified sentence, it is withheld and replaced by a refusal that says why.
 
-## 4. Free-tier awareness and cost tracking
+## 4. Cost tracking
 
 * **Where Gemini is used at all:** scanned pages and chart pages (one call per page, capped by `MAX_VISION_PAGES_PER_DOC`,
   and pages over the cap are *flagged*, not skipped silently), one optional profile call per document, and **one call per question**.
   Text, tables and search use no Gemini calls.
 * **One shared limiter.** Every call is a row in `llm_calls`. Before each call the code counts the rows of the last minute (RPM, TPM) and
-  the last 24 hours (daily budget) *in the database*, so the API and any number of workers share one budget. Defaults
-  (8 RPM, 150k TPM, 100 calls/day) are far below the reported free-tier limits; Google does not guarantee a number and it is
-  per project, so raise them only after checking AI Studio.
+  the last 24 hours (daily budget) *in the database*, so the API and any number of workers share one budget.
 * **Circuit breaker.** After any 429, a cooldown (at least an hour if it is the *daily* quota) is stored in the database and
   every process stops calling Gemini until it ends.
 * **No retries inside the SDK** (its retry option is off by default). Retrying a 429 immediately spends quota for nothing, so a
@@ -133,7 +120,7 @@ the next), linked (`continued_from`), given the first part's header so every num
   (`O(log n)` lookups per document), builds a bounded prompt, makes one Gemini call, and verifies with a few small queries. The corpus
   can grow without changing the work done per question; only the selected documents matter.
 * **Going beyond one machine.** SQLite (WAL) is right for a local single-host deployment. For many hosts, move the same schema to
-  PostgreSQL (`FOR UPDATE SKIP LOCKED` for the claim, `tsvector` or pgvector for search) and keep the files in object storage. Nothing else changes, because all SQL lives in
+  PostgreSQL (`FOR UPDATE SKIP LOCKED` for the claim, pgvector for search) and keep the files in object storage. Nothing else changes, because all SQL lives in
   `load/repository.py`, `qa/retrieval.py` and `core/db.py`.
 
 ## 7. Trade-offs we accepted
@@ -141,11 +128,10 @@ the next), linked (`continued_from`), given the first part's header so every num
 | Decision | Gain | Cost / when to revisit |
 |---|---|---|
 | SQLite + FTS5 | zero setup, atomic page checkpoints, shared quota | single host; move to Postgres for a cluster |
-| BM25 instead of embeddings | no ingestion calls, exact numbers match | weaker on paraphrases; add embeddings + RRF |
 | PyMuPDF ruled-table detection | free, instant, cell boxes | borderless tables are missed; add `strategy='text'` or a Gemini pass for such pages |
 | Heuristic split-table detection | simple, deterministic | a continued table with a different column count is not linked |
 | Rule-based verification | free, deterministic | checks numbers, not meaning |
-| No authentication, localhost only | no login to build; uploads are size/page/pixel limited | anyone who can reach the port can use it (and your quota); add API-key auth before exposing it |
+| No authentication, localhost only | no login to build; uploads are size/page/pixel limited | anyone who can reach the port can use it; add API-key auth before exposing it |
 | Plain-text streaming with `[S#]` markers | real token streaming, citations inline | the model can forget a marker; such a sentence is flagged `uncited` |
 
 ## 8. Evaluation
@@ -154,4 +140,3 @@ the next), linked (`continued_from`), given the first part's header so every num
 a table split over a page break, a chart that is only an image, an image-only scanned page): 3 table lookups, 2 split-table, 1 chart, 1 scan,
 1 narrative, 3 cross-document, 4 traps. Pass/fail is automatic: required values in the answer, required `(file, page)` citations,
 at least 80% of sentences verified, a refusal for traps, and a Gemini-call ceiling (the "no match" trap must use **zero** calls).
-`pytest` runs 17 offline tests with a fake LLM (including checkpoint resume and the quota guard).

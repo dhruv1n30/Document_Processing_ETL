@@ -22,30 +22,28 @@ The web UI has three tabs: **Library** (upload, status per page, tables, flagged
 
 ## Why text, tables and search cost nothing
 
-Gemini is the scarce resource on the free tier, so it is used only where plain code cannot do the job:
+Gemini is used only where plain code cannot do the job:
 
 | Step | Done by | Why it needs no Gemini call |
 |---|---|---|
 | Text | PyMuPDF reads the PDF's embedded text layer | A digital PDF already contains its text and positions. Reading it is local parsing. |
 | Tables | PyMuPDF finds ruled tables; `transformation/tables.py` parses each cell and its number | Cell boxes come from the PDF's drawn lines, and numbers are parsed with code. |
-| Search | SQLite FTS5 (BM25 ranking) | It is a local keyword index, not embeddings. Embeddings would cost one call per chunk at ingestion. |
+| Search | SQLite FTS5 (BM25 ranking) | It is a local keyword index. |
 | Citation check | `qa/verify.py`, plain code | Each sentence is checked against the cited chunk or table cell. No second "judge" call. |
 
 Gemini is called only for what has no text layer to read (scanned pages and charts), for one profile per
 document, and **one call per question** (to write the answer). Identical requests are cached, so repeating them costs zero.
 
-Trade-off: BM25 matches words, so "outlays" will not find "spending", and borderless tables are missed. The upgrade
-paths (embeddings, a Gemini pass for such pages) are in [ARCHITECTURE.md](ARCHITECTURE.md).
+Trade-off: borderless tables are missed. The upgrade path (a Gemini pass for such pages) is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Free-tier safety (Gemini)
+## Gemini usage
 
 * Uses the official `google-genai` SDK with `genai.Client(api_key=...)`, structured output (`response_schema`)
 and `generate_content_stream`. The model comes from `MODEL_NAME` in `.env`.
 * Gemini is called only for scanned pages / charts, one profile per document, and **one call per question**.
 Text, tables and search cost nothing. Identical requests are cached, so repeating anything costs zero calls.
 * A built-in limiter (default **8 requests/min, 150k tokens/min, 100 calls/day**) is shared by the API and all
-workers, and a circuit breaker pauses every call after a 429. Defaults are well under the free-tier limits;
-check yours in Google AI Studio before raising `GEMINI_RPM`, `GEMINI_TPM`, `GEMINI_DAILY_LIMIT`.
+workers, and a circuit breaker pauses every call after a 429. Change it with `GEMINI_RPM`, `GEMINI_TPM`, `GEMINI_DAILY_LIMIT`.
 * The quota pill in the top bar turns amber at 70% and red at 90% of the daily budget.
 * `pytest` never calls Gemini. `python -m evals.run_evals` checks the budget first and refuses to start if it is too low.
 

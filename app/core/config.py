@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     # Gemini (free tier) -- the key and model name live in .env
     GEMINI_API_KEY: str
     MODEL_NAME: str
+    THINKING_BUDGET: int = 500  # max reasoning tokens per Gemini call (0 = off, -1 = model decides)
 
     # Our own client-side quota guard. Google does not publish a guaranteed number for the free tier
     # (it is per project, resets at midnight Pacific, and can change), so these defaults are
