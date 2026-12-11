@@ -200,6 +200,7 @@ def generate_structured(
             config=types.GenerateContentConfig(
                 system_instruction=EXTRACT_SYSTEM,
                 temperature=0.0,
+                thinking_config=types.ThinkingConfig(thinking_budget=settings.THINKING_BUDGET),
                 response_mime_type='application/json',
                 response_schema=schema,
             ),
@@ -241,7 +242,11 @@ def stream_text(
         stream = client.models.generate_content_stream(
             model=settings.MODEL_NAME,
             contents=prompt,
-            config=types.GenerateContentConfig(system_instruction=system, temperature=0.0),
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                temperature=0.0,
+                thinking_config=types.ThinkingConfig(thinking_budget=settings.THINKING_BUDGET),
+            ),
         )
         for chunk in stream:
             last_usage = chunk.usage_metadata or last_usage
