@@ -32,7 +32,7 @@ async function refreshQuota() {
   const { quota } = await api('/stats');
   const used = quota.calls_last_24h / quota.daily_limit;
   const pill = $('#quota');
-  pill.textContent = `Gemini ${quota.calls_last_24h}/${quota.daily_limit} calls (24h) · ${quota.model}`;
+  pill.textContent = `${quota.calls_last_24h} of ${quota.daily_limit} Gemini calls in 24h (${quota.model})`;
   pill.className = 'pill' + (used >= 0.9 ? ' bad' : used >= 0.7 ? ' warn' : ''); // amber at 70%, red at 90%
 }
 
@@ -59,6 +59,15 @@ function statusCell(d) {
     <div class="stage">${d.pages_done}/${d.page_count} pages saved</div>`;
 }
 
+const svg = (paths) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const ICONS = {
+  details: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>'),
+  view: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  del: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>'),
+};
+const iconBtn = (action, id, label, icon, extra = '') =>
+  `<button class="btn icon ${extra}" data-action="${action}" data-id="${id}" title="${label}" aria-label="${label}">${icon}</button>`;
+
 function rowHtml(d) {
   const tags = (d.entities || []).slice(0, 4).map((e) => `<span class="tag">${esc(e)}</span>`).join('');
   const failures = d.llm_failures ? ` <span class="muted">(${d.llm_failures} failed)</span>` : '';
@@ -72,11 +81,9 @@ function rowHtml(d) {
     <td>${d.table_count}</td>
     <td>${d.figure_count}</td>
     <td>${d.issue_count ? `<button class="link" data-action="toggle" data-id="${d.id}">${d.issue_count} flagged</button>` : '0'}</td>
-    <td>${d.llm_calls} calls${failures}<div class="muted small">${fmt(d.tokens)} tokens</div></td>
+    <td>${d.llm_calls} ${d.llm_calls === 1 ? 'call' : 'calls'}${failures}<div class="muted small">${fmt(d.tokens)} tokens</div></td>
     <td>${d.processing_seconds ? d.processing_seconds + 's' : '-'}</td>
-    <td>${retry}<button class="btn" data-action="toggle" data-id="${d.id}">Details</button>
-      <button class="btn" data-action="view" data-id="${d.id}">View</button>
-      <button class="btn danger" data-action="delete" data-id="${d.id}">Delete</button></td></tr>`;
+    <td class="actions">${retry}${iconBtn('toggle', d.id, 'Details', ICONS.details)}${iconBtn('view', d.id, 'View', ICONS.view)}${iconBtn('delete', d.id, 'Delete', ICONS.del, 'danger')}</td></tr>`;
   if (d.error) html += `<tr class="error-row"><td colspan="9">${esc(d.error)} ${d.status !== 'ready' ? '— finished pages are kept; retry resumes at the page that failed.' : ''}</td></tr>`;
   if (openDocs.has(d.id)) html += `<tr class="detail"><td colspan="9" id="detail-${d.id}">Loading…</td></tr>`;
   return html;
@@ -122,22 +129,55 @@ async function showTable(docId, tableId) {
   $('#table-modal').hidden = false;
 }
 
-async function upload(files) {
-  const list = $('#upload-messages');
-  const form = new FormData();
-  for (const file of files) form.append('files', file);
-  try {
-    const results = await api('/documents', { method: 'POST', body: form });
-    list.innerHTML = results.map((r) => r.error
-      ? `<li class="error">${esc(r.filename)}: ${esc(r.error)}</li>`
-      : `<li>${esc(r.filename)}: ${r.is_new ? 'queued for processing' : 'already uploaded, not processed twice'}</li>`).join('');
-  } catch (e) {
-    list.innerHTML = `<li class="error">Upload failed: ${esc(e.message)}</li>`;
-  }
-  refreshLibrary();
+const ALLOWED = /\.(pdf|png|jpe?g|bmp|tiff?|webp)$/i;
+const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
+
+// One request per file so each gets its own progress bar and its own error message.
+function uploadOne(file, item) {
+  const state = item.querySelector('.u-state');
+  const bar = item.querySelector('.bar i');
+  const finish = (cls, text) => { item.className = cls; state.textContent = text; };
+  if (!ALLOWED.test(file.name)) return finish('error', 'Unsupported type. Use PDF or an image.');
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', API + '/documents');
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      bar.style.width = (100 * e.loaded) / e.total + '%';
+      state.textContent = e.loaded === e.total ? 'Saving…' : Math.round((100 * e.loaded) / e.total) + '%';
+    };
+    xhr.onerror = () => { finish('error', 'Network error. Is the server running?'); resolve(); };
+    xhr.onload = () => {
+      let body = {};
+      try { body = JSON.parse(xhr.responseText); } catch {}
+      const r = Array.isArray(body) ? body[0] : null;
+      if (xhr.status >= 400 || !r) finish('error', body.detail || 'Upload failed.');
+      else if (r.error) finish('error', r.error);
+      else finish('done', r.is_new ? 'Uploaded. Processing has started.' : 'Already in the library, not processed again.');
+      resolve();
+    };
+    const form = new FormData();
+    form.append('files', file);
+    xhr.send(form);
+  });
 }
 
-$('#file-input').addEventListener('change', (e) => upload(e.target.files));
+async function upload(files) {
+  const list = $('#upload-messages');
+  const queue = [...files];
+  if (!queue.length) return;
+  list.innerHTML = '';
+  const jobs = queue.map((file) => {
+    const item = document.createElement('li');
+    item.innerHTML = `<span class="u-name" title="${esc(file.name)}">${esc(file.name)} <span class="muted small">${size(file.size)}</span></span>
+      <span class="u-state">Waiting…</span><div class="bar"><i></i></div>`;
+    list.append(item);
+    return [file, item];
+  });
+  for (const [file, item] of jobs) { await uploadOne(file, item); refreshLibrary().catch(() => {}); }
+}
+
+$('#file-input').addEventListener('change', (e) => { upload(e.target.files).then(() => { e.target.value = ''; }); });
 const dropzone = $('#dropzone');
 dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
@@ -219,7 +259,7 @@ function claimHtml(claim, index) {
     const source = currentSources[n];
     if (!source) return `<span class="muted">${match}</span>`;
     const name = source.doc_name.replace(/\.pdf$/i, '');
-    return `<button class="cite" data-action="cite" data-claim="${index}" data-source="${n}" title="${esc(source.label || source.kind)}">${esc(name)} · p.${source.page_no}</button>`;
+    return `<button class="cite" data-action="cite" data-claim="${index}" data-source="${n}" title="${esc(source.label || source.kind)}">${esc(name)}, p.${source.page_no}</button>`;
   });
   const note = claim.status !== 'verified' && claim.note ? `<span class="claim-note">${esc(claim.note)}</span>` : '';
   return `<li class="claim ${claim.status}" title="${esc(STATUS_LABEL[claim.status])}">${text}${note}</li>`;
