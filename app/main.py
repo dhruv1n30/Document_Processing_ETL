@@ -2,7 +2,6 @@ from contextlib import asynccontextmanager
 
 from loguru import logger
 from fastapi import FastAPI
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core import db
 from app.core.config import BASE_DIR, settings
@@ -27,7 +26,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)  # DNS-rebinding protection
 app.include_router(router, prefix='/api/v1')
 
 

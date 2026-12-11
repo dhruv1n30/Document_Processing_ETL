@@ -36,9 +36,6 @@ class Settings(BaseSettings):
     MAX_PAGES_PER_DOC: int = 300  # longer files are rejected at upload
     MAX_IMAGE_PIXELS: int = 50_000_000  # images above this are rejected (a tiny file can hold a huge bitmap)
 
-    # Security: only these Host headers are served (blocks DNS rebinding). Add your hostname if you deploy it.
-    ALLOWED_HOSTS: list[str] = ['localhost', '127.0.0.1']
-
     # Q&A
     TEXT_CHUNKS_PER_DOC: int = 5
     TABLE_CHUNKS_PER_DOC: int = 3
