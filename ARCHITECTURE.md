@@ -145,7 +145,7 @@ the next), linked (`continued_from`), given the first part's header so every num
 | PyMuPDF ruled-table detection | free, instant, cell boxes | borderless tables are missed; add `strategy='text'` or a Gemini pass for such pages |
 | Heuristic split-table detection | simple, deterministic | a continued table with a different column count is not linked |
 | Rule-based verification | free, deterministic | checks numbers, not meaning |
-| No authentication, localhost only | no login to build; cross-site writes are refused by an Origin check, uploads are size/page/pixel limited | anyone who can reach the port can use it (and your quota); add API-key auth before exposing it |
+| No authentication, localhost only | no login to build; uploads are size/page/pixel limited | anyone who can reach the port can use it (and your quota); add API-key auth before exposing it |
 | Plain-text streaming with `[S#]` markers | real token streaming, citations inline | the model can forget a marker; such a sentence is flagged `uncited` |
 
 ## 8. Evaluation
