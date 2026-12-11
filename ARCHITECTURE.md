@@ -32,7 +32,7 @@ where **every sentence is checked against the cited source** or the system refus
 
 *Pure chunk + vector retrieval.* Failure modes: a chunker that cuts through a table separates numbers from their
 column headers (the model then reads "612.4" without knowing it is FY2022); a table split over a page break loses its header
-on page 2; embeddings treat `612.4` and `621.4` as the same thing.
+on page 2.
 
 *The hybrid used here.* Tables are cut **as whole tables** (long ones in row groups with the header repeated), kept
 next to their column names, and also stored cell by cell. BM25 finds them by words and numbers. We take the best
