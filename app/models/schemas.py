@@ -5,9 +5,15 @@ from pydantic import Field, BaseModel
 
 class VisionBlock(BaseModel):
     kind: str = Field(description="One of: 'text', 'table', 'figure'.")
-    title: str | None = Field(None, description='Heading or caption of this block, if there is one.')
-    text: str | None = Field(None, description="Paragraph text (kind 'text') or description (kind 'figure').")
-    rows: list[list[str]] | None = Field(None, description="Table rows (kind 'table'). First row is the header.")
+    title: str | None = Field(
+        None, description='Heading or caption of this block, if there is one.'
+    )
+    text: str | None = Field(
+        None, description="Paragraph text (kind 'text') or description (kind 'figure')."
+    )
+    rows: list[list[str]] | None = Field(
+        None, description="Table rows (kind 'table'). First row is the header."
+    )
     box: list[int] | None = Field(None, description='[ymin, xmin, ymax, xmax] on a 0-1000 scale.')
 
 
@@ -17,7 +23,9 @@ class PageVision(BaseModel):
 
 class DocProfile(BaseModel):
     title: str | None = Field(None, description='Official title of the document.')
-    entities: list[str] = Field(default_factory=list, description='Up to 10 key people, companies, products, places.')
+    entities: list[str] = Field(
+        default_factory=list, description='Up to 10 key people, companies, products, places.'
+    )
     summary: str | None = Field(None, description='Two sentence summary.')
 
 
@@ -26,4 +34,6 @@ class DocProfile(BaseModel):
 
 class QueryRequest(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
-    document_ids: list[str] | None = Field(None, description='Leave empty to search every ready document.')
+    document_ids: list[str] | None = Field(
+        None, description='Leave empty to search every ready document.'
+    )

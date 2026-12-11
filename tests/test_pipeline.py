@@ -30,7 +30,9 @@ def fake_generate_structured(prompt, schema, purpose, image=None, doc_id=None):
 @pytest.fixture
 def acme_2022(sample_dir, monkeypatch):
     monkeypatch.setattr(llm, 'generate_structured', fake_generate_structured)
-    doc, _ = ingest_file('acme_corp_10k_2022.pdf', (sample_dir / 'acme_corp_10k_2022.pdf').read_bytes())
+    doc, _ = ingest_file(
+        'acme_corp_10k_2022.pdf', (sample_dir / 'acme_corp_10k_2022.pdf').read_bytes()
+    )
     return doc
 
 
@@ -57,7 +59,11 @@ def test_failed_page_resumes_without_redoing_finished_pages(acme_2022, monkeypat
     """The assignment's key requirement: a failure on page 6 of 7 must not restart from page 1."""
     extracted_pages = []
     real_extract = processor.extract_page
-    monkeypatch.setattr(processor, 'extract_page', lambda page, no: (extracted_pages.append(no), real_extract(page, no))[1])
+    monkeypatch.setattr(
+        processor,
+        'extract_page',
+        lambda page, no: (extracted_pages.append(no), real_extract(page, no))[1],
+    )
 
     # First run: Gemini is rate limited when it reads the chart on page 6.
     real_vision = vision.read_page_with_vision
@@ -70,8 +76,18 @@ def test_failed_page_resumes_without_redoing_finished_pages(acme_2022, monkeypat
 
     doc = repo.get_document(acme_2022['id'])
     assert doc['status'] == 'queued' and doc['attempts'] == 1  # scheduled for another try, not lost
-    statuses = {p['page_no']: p['status'] for p in db.fetch_all('SELECT page_no, status FROM pages')}
-    assert statuses == {1: 'done', 2: 'done', 3: 'done', 4: 'done', 5: 'done', 6: 'failed', 7: 'pending'}
+    statuses = {
+        p['page_no']: p['status'] for p in db.fetch_all('SELECT page_no, status FROM pages')
+    }
+    assert statuses == {
+        1: 'done',
+        2: 'done',
+        3: 'done',
+        4: 'done',
+        5: 'done',
+        6: 'failed',
+        7: 'pending',
+    }
     assert extracted_pages == [1, 2, 3, 4, 5, 6]
 
     # Second run: Gemini works again. Only pages 6 and 7 are processed.
@@ -96,8 +112,8 @@ def test_permanent_error_marks_document_failed_and_retry_button_requeues_it(acme
 
     repo.retry_document(acme_2022['id'])
     assert repo.get_document(acme_2022['id'])['status'] == 'queued'
-    assert db.fetch_one("SELECT status FROM pages WHERE page_no = 6")['status'] == 'pending'
-    assert db.fetch_one("SELECT status FROM pages WHERE page_no = 1")['status'] == 'done'  # kept
+    assert db.fetch_one('SELECT status FROM pages WHERE page_no = 6')['status'] == 'pending'
+    assert db.fetch_one('SELECT status FROM pages WHERE page_no = 1')['status'] == 'done'  # kept
 
 
 def test_same_file_uploaded_twice_is_not_processed_twice(sample_dir):
@@ -129,5 +145,7 @@ def test_vision_budget_is_enforced_and_flagged(acme_2022, monkeypatch):
     monkeypatch.setattr(processor.settings, 'MAX_VISION_PAGES_PER_DOC', 0)
     processor.run_job(acme_2022['id'])
     codes = [i['code'] for i in db.fetch_all('SELECT code FROM issues')]
-    assert codes.count('vision_skipped') == 2  # the chart page and the scanned page: flagged, not silent
+    assert (
+        codes.count('vision_skipped') == 2
+    )  # the chart page and the scanned page: flagged, not silent
     assert json.loads(json.dumps(codes))  # (just to be sure the codes are plain strings)

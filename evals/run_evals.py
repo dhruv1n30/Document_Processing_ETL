@@ -39,12 +39,20 @@ def prepare_documents() -> None:
         _, is_new = ingest_file(name, (SAMPLE_DIR / name).read_bytes())
         print(f'  {name}: {"ingested" if is_new else "already in the database"}')
 
-    while doc_id := repo.claim_next_document():  # atomic claim: safe even if the server's worker is running
+    while (
+        doc_id := repo.claim_next_document()
+    ):  # atomic claim: safe even if the server's worker is running
         run_job(doc_id)
 
-    not_ready = [d['filename'] for d in repo.list_documents() if d['status'] != 'ready' and d['filename'] in SAMPLE_FILES]
+    not_ready = [
+        d['filename']
+        for d in repo.list_documents()
+        if d['status'] != 'ready' and d['filename'] in SAMPLE_FILES
+    ]
     if not_ready:
-        sys.exit(f'Sample documents are not ready (rate limit or error?): {not_ready}. Run again later.')
+        sys.exit(
+            f'Sample documents are not ready (rate limit or error?): {not_ready}. Run again later.'
+        )
 
 
 def check(question: dict, event: dict) -> list[str]:
@@ -61,7 +69,11 @@ def check(question: dict, event: dict) -> list[str]:
         text = result['answer'].replace(',', '').lower()
         if result['status'] != 'answered':
             problems.append(f'refused ({result["reason"]})')
-        problems += [f'answer is missing {s!r}' for s in question.get('expect', []) if s.replace(',', '').lower() not in text]
+        problems += [
+            f'answer is missing {s!r}'
+            for s in question.get('expect', [])
+            if s.replace(',', '').lower() not in text
+        ]
         if question.get('expect_any') and not any(s in text for s in question['expect_any']):
             problems.append(f'answer has none of {question["expect_any"]}')
 
@@ -73,7 +85,9 @@ def check(question: dict, event: dict) -> list[str]:
             problems.append(f'only {result["verified_ratio"]:.0%} of statements verified')
 
     if 'max_calls' in question and result['usage']['calls'] > question['max_calls']:
-        problems.append(f'used {result["usage"]["calls"]} Gemini call(s), at most {question["max_calls"]} allowed')
+        problems.append(
+            f'used {result["usage"]["calls"]} Gemini call(s), at most {question["max_calls"]} allowed'
+        )
     return problems
 
 
@@ -85,10 +99,16 @@ def main() -> None:
     # Quota pre-flight: never start a run that could use up the Gemini budget.
     quota = llm.quota_status()
     remaining = quota['daily_limit'] - quota['calls_last_24h']
-    worst_case = sum(q.get('max_calls', 1) for q in questions) + 5  # one call per question + ingestion
-    print(f'Gemini budget: {quota["calls_last_24h"]}/{quota["daily_limit"]} used in 24h, this run needs at most {worst_case}')
+    worst_case = (
+        sum(q.get('max_calls', 1) for q in questions) + 5
+    )  # one call per question + ingestion
+    print(
+        f'Gemini budget: {quota["calls_last_24h"]}/{quota["daily_limit"]} used in 24h, this run needs at most {worst_case}'
+    )
     if remaining < worst_case + 10:  # keep a safety margin of 10 calls
-        sys.exit('Not enough Gemini budget left for a safe run. Wait, or run fewer questions: python -m evals.run_evals T1 S1')
+        sys.exit(
+            'Not enough Gemini budget left for a safe run. Wait, or run fewer questions: python -m evals.run_evals T1 S1'
+        )
 
     print('Preparing documents...')
     prepare_documents()
@@ -110,12 +130,16 @@ def main() -> None:
         rows.append((q, status, problems))
 
     passed = len(rows) - failures
-    print(f'\n{passed}/{len(rows)} passed | {total_calls} Gemini call(s) | {total_tokens:,} tokens | {time.time() - started:.0f}s')
+    print(
+        f'\n{passed}/{len(rows)} passed | {total_calls} Gemini call(s) | {total_tokens:,} tokens | {time.time() - started:.0f}s'
+    )
 
     report = ['# Evaluation report', '', f'**{passed}/{len(rows)} passed** - {total_calls} Gemini calls, {total_tokens:,} tokens', '',
               '| Id | Kind | Question | Result |', '|---|---|---|---|']  # fmt: skip
     for q, status, problems in rows:
-        report.append(f'| {q["id"]} | {q["kind"]} | {q["question"]} | {status}{" - " + "; ".join(problems) if problems else ""} |')
+        report.append(
+            f'| {q["id"]} | {q["kind"]} | {q["question"]} | {status}{" - " + "; ".join(problems) if problems else ""} |'
+        )
     (ROOT / 'evals' / 'report.md').write_text('\n'.join(report) + '\n', encoding='utf-8')
     sys.exit(1 if failures else 0)
 

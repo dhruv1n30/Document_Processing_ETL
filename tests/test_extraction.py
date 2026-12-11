@@ -20,9 +20,15 @@ def test_extraction_finds_tables_figures_and_scans(sample_dir):
 
 def test_page_images_are_capped_but_normal_pages_are_untouched(sample_dir):
     pdf = pymupdf.open()
-    huge = pdf.new_page(width=14400, height=14400)  # uncapped, 150 dpi would be a 30000 x 30000 bitmap
+    huge = pdf.new_page(
+        width=14400, height=14400
+    )  # uncapped, 150 dpi would be a 30000 x 30000 bitmap
     image = pymupdf.Pixmap(render_png(huge, dpi=150))
     assert max(image.width, image.height) <= MAX_IMAGE_SIDE
 
-    page = pymupdf.open(sample_dir / 'acme_corp_10k_2022.pdf')[6]  # a normal page keeps its exact dpi,
-    assert render_png(page, dpi=150) == page.get_pixmap(dpi=150).tobytes('png')  # so cached Gemini answers still match
+    page = pymupdf.open(sample_dir / 'acme_corp_10k_2022.pdf')[
+        6
+    ]  # a normal page keeps its exact dpi,
+    assert render_png(page, dpi=150) == page.get_pixmap(dpi=150).tobytes(
+        'png'
+    )  # so cached Gemini answers still match

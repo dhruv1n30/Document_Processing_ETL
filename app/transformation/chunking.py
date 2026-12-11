@@ -32,9 +32,13 @@ def text_chunks(blocks: list[Block]) -> list[dict]:
     def close_group() -> None:
         if group:
             text = ' '.join(b.text for b in group)
-            chunks.append(
-                {'kind': 'text', 'label': None, 'text': text, 'bbox': union_bbox([b.bbox for b in group]), 'table_idx': None}
-            )
+            chunks.append({
+                'kind': 'text',
+                'label': None,
+                'text': text,
+                'bbox': union_bbox([b.bbox for b in group]),
+                'table_idx': None,
+            })
             group.clear()
 
     for block in blocks:
@@ -45,7 +49,9 @@ def text_chunks(blocks: list[Block]) -> list[dict]:
     return chunks
 
 
-def table_chunks(title: str | None, header: list[str], rows: list[list[str]], bbox: list[float]) -> list[dict]:
+def table_chunks(
+    title: str | None, header: list[str], rows: list[list[str]], bbox: list[float]
+) -> list[dict]:
     """One chunk per table. A very long table is cut into row groups, each with the header repeated."""
     chunks = []
     for start in range(0, max(len(rows), 1), ROWS_PER_TABLE_CHUNK):
@@ -54,7 +60,13 @@ def table_chunks(title: str | None, header: list[str], rows: list[list[str]], bb
         if len(rows) > ROWS_PER_TABLE_CHUNK:
             label += f' (rows {start + 1}-{start + len(part)})'
         text = (f'Table: {title}\n' if title else 'Table\n') + table_to_markdown(header, part)
-        chunks.append({'kind': 'table', 'label': label, 'text': text, 'bbox': bbox, 'table_idx': None})
+        chunks.append({
+            'kind': 'table',
+            'label': label,
+            'text': text,
+            'bbox': bbox,
+            'table_idx': None,
+        })
     return chunks
 
 
@@ -70,9 +82,13 @@ def make_chunks(data: PageData) -> list[dict]:
     for figure in data.figures:
         if figure.description:
             title = figure.title or 'Figure'
-            chunks.append(
-                {'kind': 'figure', 'label': title, 'text': f'Figure: {title}\n{figure.description}', 'bbox': figure.bbox, 'table_idx': None}
-            )
+            chunks.append({
+                'kind': 'figure',
+                'label': title,
+                'text': f'Figure: {title}\n{figure.description}',
+                'bbox': figure.bbox,
+                'table_idx': None,
+            })
     return chunks
 
 

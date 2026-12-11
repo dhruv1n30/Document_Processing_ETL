@@ -39,10 +39,15 @@ def read_scanned_page(result: PageVision, data: PageData) -> None:
         if bbox is None:
             bbox = [0.0, 0.0, 1.0, 1.0]
             if not any(code == 'region_unknown' for code, _ in data.issues):
-                data.issues.append(('region_unknown', 'Gemini gave no valid position, so the whole page is highlighted'))
+                data.issues.append((
+                    'region_unknown',
+                    'Gemini gave no valid position, so the whole page is highlighted',
+                ))
 
         if block.kind == 'table' and block.rows:
-            data.tables.append(Table(rows=block.rows, bbox=bbox, title=block.title, source='vision'))
+            data.tables.append(
+                Table(rows=block.rows, bbox=bbox, title=block.title, source='vision')
+            )
         elif block.kind == 'figure':
             data.figures.append(Figure(bbox=bbox, description=block.text or '', title=block.title))
         elif block.text:
@@ -52,7 +57,10 @@ def read_scanned_page(result: PageVision, data: PageData) -> None:
     if not text and not data.tables and not data.figures:
         data.issues.append(('ocr_empty', 'Scanned page: Gemini could not read any text'))
     elif text and sum(c.isalnum() or c.isspace() for c in text) / len(text) < MIN_ALNUM_RATIO:
-        data.issues.append(('malformed_ocr', 'Scanned page: the OCR text looks garbled, check it against the page image'))
+        data.issues.append((
+            'malformed_ocr',
+            'Scanned page: the OCR text looks garbled, check it against the page image',
+        ))
 
 
 def read_figures(result: PageVision, data: PageData) -> None:

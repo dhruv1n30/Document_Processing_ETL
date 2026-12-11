@@ -24,11 +24,21 @@ def search_name(filename: str) -> str:
     return stem.replace('_', ' ').replace('-', ' ')
 
 
-def _insert_chunk(conn, name: str, doc_id: str, page_no: int, table_id: int | None, chunk: dict) -> None:
+def _insert_chunk(
+    conn, name: str, doc_id: str, page_no: int, table_id: int | None, chunk: dict
+) -> None:
     """Store one chunk and its search-index row (`name` is the file name, so company names match)."""
     chunk_id = conn.execute(
         'INSERT INTO chunks (doc_id, page_no, kind, table_id, label, text, bbox) VALUES (?,?,?,?,?,?,?)',
-        (doc_id, page_no, chunk['kind'], table_id, chunk['label'], chunk['text'], json.dumps(chunk['bbox'])),
+        (
+            doc_id,
+            page_no,
+            chunk['kind'],
+            table_id,
+            chunk['label'],
+            chunk['text'],
+            json.dumps(chunk['bbox']),
+        ),
     ).lastrowid
     conn.execute(
         'INSERT INTO chunks_fts (text, chunk_id, doc_id, kind) VALUES (?,?,?,?)',
@@ -38,7 +48,10 @@ def _insert_chunk(conn, name: str, doc_id: str, page_no: int, table_id: int | No
 
 def table_rows(table_id: int, n_rows: int) -> list[list[str]]:
     """The cells of a stored table, put back into rows."""
-    cells = db.fetch_all('SELECT row_idx, text FROM table_cells WHERE table_id=? ORDER BY row_idx, col_idx', (table_id,))
+    cells = db.fetch_all(
+        'SELECT row_idx, text FROM table_cells WHERE table_id=? ORDER BY row_idx, col_idx',
+        (table_id,),
+    )
     rows: list[list[str]] = [[] for _ in range(n_rows)]
     for cell in cells:
         rows[cell['row_idx']].append(cell['text'])
@@ -48,7 +61,9 @@ def table_rows(table_id: int, n_rows: int) -> list[list[str]]:
 # ---------------------------------------------------------------- documents
 
 
-def create_document(doc_id: str, filename: str, sha256: str, file_path: str, page_count: int) -> None:
+def create_document(
+    doc_id: str, filename: str, sha256: str, file_path: str, page_count: int
+) -> None:
     with db.transaction() as conn:
         conn.execute(
             'INSERT INTO documents (id, filename, sha256, file_path, page_count, created_at) VALUES (?,?,?,?,?,?)',
@@ -114,7 +129,10 @@ def claim_next_document() -> str | None:
 
 def set_stage(doc_id: str, stage: str) -> None:
     """Tell the UI what we are doing. This also renews the lease (a heartbeat)."""
-    db.run('UPDATE documents SET stage = ?, lease_until = ? WHERE id = ?', (stage, time.time() + LEASE_SECONDS, doc_id))
+    db.run(
+        'UPDATE documents SET stage = ?, lease_until = ? WHERE id = ?',
+        (stage, time.time() + LEASE_SECONDS, doc_id),
+    )
 
 
 def mark_ready(doc_id: str, seconds: float) -> None:
@@ -133,7 +151,9 @@ def mark_failed(doc_id: str, error: str, seconds: float = 0) -> None:
     )
 
 
-def requeue(doc_id: str, delay: float, error: str, count_attempt: bool = True, seconds: float = 0) -> None:
+def requeue(
+    doc_id: str, delay: float, error: str, count_attempt: bool = True, seconds: float = 0
+) -> None:
     """Put the document back in the queue to run again after `delay` seconds."""
     db.run(
         "UPDATE documents SET status='queued', stage='waiting to retry', error=?, lease_until=0, "
@@ -145,7 +165,10 @@ def requeue(doc_id: str, delay: float, error: str, count_attempt: bool = True, s
 def retry_document(doc_id: str) -> None:
     """The 'Retry' button. Pages that are already 'done' are kept: processing resumes at the failed page."""
     with db.transaction() as conn:
-        conn.execute("UPDATE pages SET status='pending', error=NULL WHERE doc_id=? AND status='failed'", (doc_id,))
+        conn.execute(
+            "UPDATE pages SET status='pending', error=NULL WHERE doc_id=? AND status='failed'",
+            (doc_id,),
+        )
         conn.execute(
             "UPDATE documents SET status='queued', stage='queued', error=NULL, attempts=0, not_before=0, lease_until=0 "
             'WHERE id = ?',
@@ -157,19 +180,29 @@ def retry_document(doc_id: str) -> None:
 
 
 def pending_pages(doc_id: str) -> list[int]:
-    rows = db.fetch_all("SELECT page_no FROM pages WHERE doc_id=? AND status != 'done' ORDER BY page_no", (doc_id,))
+    rows = db.fetch_all(
+        "SELECT page_no FROM pages WHERE doc_id=? AND status != 'done' ORDER BY page_no", (doc_id,)
+    )
     return [r['page_no'] for r in rows]
 
 
 def mark_page_failed(doc_id: str, page_no: int, error: str) -> None:
-    db.run("UPDATE pages SET status='failed', error=? WHERE doc_id=? AND page_no=?", (error[:500], doc_id, page_no))
+    db.run(
+        "UPDATE pages SET status='failed', error=? WHERE doc_id=? AND page_no=?",
+        (error[:500], doc_id, page_no),
+    )
 
 
 def add_issue(doc_id: str, page_no: int | None, code: str, message: str) -> None:
-    db.run('INSERT INTO issues (doc_id, page_no, code, message) VALUES (?,?,?,?)', (doc_id, page_no, code, message))
+    db.run(
+        'INSERT INTO issues (doc_id, page_no, code, message) VALUES (?,?,?,?)',
+        (doc_id, page_no, code, message),
+    )
 
 
-def save_page(doc_id: str, filename: str, data: PageData, chunks: list[dict], seconds: float) -> None:
+def save_page(
+    doc_id: str, filename: str, data: PageData, chunks: list[dict], seconds: float
+) -> None:
     """THE CHECKPOINT. Write everything about one page in one transaction."""
     name = search_name(filename)
     with db.transaction() as conn:
@@ -196,7 +229,14 @@ def save_page(doc_id: str, filename: str, data: PageData, chunks: list[dict], se
                     box = table.cell_boxes[r][c] if r < len(table.cell_boxes) else None
                     conn.execute(
                         'INSERT INTO table_cells (table_id, row_idx, col_idx, text, num, bbox) VALUES (?,?,?,?,?,?)',
-                        (table_id, r, c, text, parse_number(text), json.dumps(box) if box else None),
+                        (
+                            table_id,
+                            r,
+                            c,
+                            text,
+                            parse_number(text),
+                            json.dumps(box) if box else None,
+                        ),
                     )
 
         for chunk in chunks:
@@ -226,11 +266,15 @@ def link_split_tables(doc_id: str, filename: str) -> int:
     Safe to run again: it first removes the links from the previous run.
     """
     name = search_name(filename)
-    tables = db.fetch_all('SELECT * FROM doc_tables WHERE doc_id=? ORDER BY page_no, idx', (doc_id,))
+    tables = db.fetch_all(
+        'SELECT * FROM doc_tables WHERE doc_id=? ORDER BY page_no, idx', (doc_id,)
+    )
     for t in tables:
         t['bbox'] = json.loads(t['bbox'])
 
-    db.run('UPDATE doc_tables SET continued_from=NULL, continues_on_next=0 WHERE doc_id=?', (doc_id,))
+    db.run(
+        'UPDATE doc_tables SET continued_from=NULL, continues_on_next=0 WHERE doc_id=?', (doc_id,)
+    )
     db.run("DELETE FROM issues WHERE doc_id=? AND code='split_table'", (doc_id,))
 
     found = 0
@@ -238,7 +282,9 @@ def link_split_tables(doc_id: str, filename: str) -> int:
         if not looks_like_continuation(previous, following):
             continue
         found += 1
-        header = json.loads(previous['header'])  # already the root header if `previous` is a continuation too
+        header = json.loads(
+            previous['header']
+        )  # already the root header if `previous` is a continuation too
         title = (previous['title'] or 'Table').replace(' (continued)', '') + ' (continued)'
 
         rows = table_rows(following['id'], following['n_rows'])
@@ -252,7 +298,8 @@ def link_split_tables(doc_id: str, filename: str) -> int:
                 (previous['id'], json.dumps(header), title, following['id']),
             )
             conn.execute(
-                'DELETE FROM chunks_fts WHERE chunk_id IN (SELECT id FROM chunks WHERE table_id=?)', (following['id'],)
+                'DELETE FROM chunks_fts WHERE chunk_id IN (SELECT id FROM chunks WHERE table_id=?)',
+                (following['id'],),
             )
             conn.execute('DELETE FROM chunks WHERE table_id=?', (following['id'],))
             for chunk in table_chunks(title, header, rows, following['bbox']):
@@ -272,4 +319,7 @@ def link_split_tables(doc_id: str, filename: str) -> int:
 
 
 def save_profile(doc_id: str, title: str | None, summary: str | None, entities: list[str]) -> None:
-    db.run('UPDATE documents SET title=?, summary=?, entities=? WHERE id=?', (title, summary, json.dumps(entities), doc_id))
+    db.run(
+        'UPDATE documents SET title=?, summary=?, entities=? WHERE id=?',
+        (title, summary, json.dumps(entities), doc_id),
+    )

@@ -28,8 +28,12 @@ INCOME_ROWS = ['Revenue', 'Cost of revenue', 'Gross profit', 'Research and devel
 
 def write(page, rect, content, size=10, bold=False, align=0):
     """Write text in a box. Fails loudly if the text does not fit (so samples never silently break)."""
-    box = pymupdf.Rect(rect.x0, rect.y0, rect.x1, rect.y1 + size)  # a line is taller than its font size
-    left = page.insert_textbox(box, content, fontsize=size, fontname='hebo' if bold else 'helv', align=align)
+    box = pymupdf.Rect(
+        rect.x0, rect.y0, rect.x1, rect.y1 + size
+    )  # a line is taller than its font size
+    left = page.insert_textbox(
+        box, content, fontsize=size, fontname='hebo' if bold else 'helv', align=align
+    )
     assert left >= 0, f'text does not fit: {content[:40]!r}'
 
 
@@ -46,7 +50,14 @@ def draw_table(page, x, y, widths, rows, bold_first_row=True, row_h=24):
         for c, text in enumerate(row):
             cell = pymupdf.Rect(cx, y, cx + widths[c], y + row_h)
             page.draw_rect(cell, width=0.8)
-            write(page, cell + (4, 6, -4, 0), text, size=9.5, bold=(r == 0 and bold_first_row), align=0 if c == 0 else 2)
+            write(
+                page,
+                cell + (4, 6, -4, 0),
+                text,
+                size=9.5,
+                bold=(r == 0 and bold_first_row),
+                align=0 if c == 0 else 2,
+            )
             cx += widths[c]
         y += row_h
     return y
@@ -56,8 +67,17 @@ def income_statement(page, title, columns, values):
     """values: one list per row of INCOME_ROWS, one number per column."""
     write(page, pymupdf.Rect(72, 72, 540, 92), title, size=13, bold=True)
     write(page, pymupdf.Rect(72, 94, 540, 110), '(In millions of U.S. dollars)', size=9)
-    write(page, pymupdf.Rect(72, 128, 540, 146), 'Consolidated Statements of Operations', size=11, bold=True)
-    rows = [['Item', *columns]] + [[name, *(f'{v:,.1f}' for v in vals)] for name, vals in zip(INCOME_ROWS, values, strict=False)]
+    write(
+        page,
+        pymupdf.Rect(72, 128, 540, 146),
+        'Consolidated Statements of Operations',
+        size=11,
+        bold=True,
+    )
+    rows = [['Item', *columns]] + [
+        [name, *(f'{v:,.1f}' for v in vals)]
+        for name, vals in zip(INCOME_ROWS, values, strict=False)
+    ]
     return draw_table(page, 72, 150, [240, 114, 114], rows)
 
 
@@ -78,7 +98,13 @@ def make_acme_2022(path):
     page = new_page(doc, foot + '1')
     write(page, pymupdf.Rect(72, 200, 540, 250), 'ACME CORPORATION', size=28, bold=True, align=1)
     write(page, pymupdf.Rect(72, 270, 540, 300), 'ANNUAL REPORT ON FORM 10-K', size=16, align=1)
-    write(page, pymupdf.Rect(72, 310, 540, 335), 'For the fiscal year ended December 31, 2022', size=12, align=1)
+    write(
+        page,
+        pymupdf.Rect(72, 310, 540, 335),
+        'For the fiscal year ended December 31, 2022',
+        size=12,
+        align=1,
+    )
     write(page, pymupdf.Rect(72, 380, 540, 440),
           'Acme Corporation designs and sells cloud software, connected devices and professional '
           'services to enterprise customers in more than 40 countries.', size=11, align=1)  # fmt: skip
@@ -117,12 +143,24 @@ def make_acme_2022(path):
           'additional engineers for the Cloud Platform segment.', size=10)  # fmt: skip
 
     page = new_page(doc, foot + '5')  # the segment table STARTS at the bottom of this page ...
-    write(page, pymupdf.Rect(72, 72, 540, 95), 'Item 7. Management Discussion and Analysis', size=14, bold=True)
+    write(
+        page,
+        pymupdf.Rect(72, 72, 540, 95),
+        'Item 7. Management Discussion and Analysis',
+        size=14,
+        bold=True,
+    )
     write(page, pymupdf.Rect(72, 110, 540, 400),
           'Revenue grew 14.3% to $4,820.5 million in fiscal 2022. Growth was led by the Cloud '
           'Platform segment, which benefited from new multi-year contracts. The table below shows '
           'revenue by segment for each quarter of fiscal 2022.', size=10.5)  # fmt: skip
-    write(page, pymupdf.Rect(72, 560, 540, 578), 'Revenue by Segment and Quarter (USD millions)', size=11, bold=True)
+    write(
+        page,
+        pymupdf.Rect(72, 560, 540, 578),
+        'Revenue by Segment and Quarter (USD millions)',
+        size=11,
+        bold=True,
+    )
     header = ['Segment', 'Q1', 'Q2', 'Q3', 'Q4', 'Full Year']
     widths = [150, 66, 66, 66, 66, 54]
     draw_table(page, 72, 582, widths,
@@ -139,25 +177,42 @@ def make_acme_2022(path):
                bold_first_row=False)  # fmt: skip
 
     def chart(p):  # the chart exists only as a picture; the numbers are printed on the bars
-        write(p, pymupdf.Rect(40, 20, 400, 40), 'Revenue by Region, Fiscal 2022 (USD millions)', size=12, bold=True)
+        write(
+            p,
+            pymupdf.Rect(40, 20, 400, 40),
+            'Revenue by Region, Fiscal 2022 (USD millions)',
+            size=12,
+            bold=True,
+        )
         p.draw_line((50, 330), (440, 330), width=1.5)
         for i, (name, value) in enumerate([('North America', 2410.3), ('Europe', 1205.1),
                                            ('Asia Pacific', 867.6), ('Rest of World', 337.5)]):  # fmt: skip
             height = value / 2410.3 * 240
             x = 70 + i * 92
             p.draw_rect(pymupdf.Rect(x, 330 - height, x + 60, 330), fill=(0.2, 0.4, 0.8))
-            write(p, pymupdf.Rect(x - 10, 330 - height - 18, x + 70, 330 - height - 2), f'{value:,.1f}', size=10, bold=True, align=1)
+            write(
+                p,
+                pymupdf.Rect(x - 10, 330 - height - 18, x + 70, 330 - height - 2),
+                f'{value:,.1f}',
+                size=10,
+                bold=True,
+                align=1,
+            )
             write(p, pymupdf.Rect(x - 15, 336, x + 75, 370), name, size=9, align=1)
 
     temp = pymupdf.open()
     chart(temp.new_page(width=480, height=380))
-    page.insert_image(pymupdf.Rect(72, 220, 540, 220 + 468 * 380 / 480), pixmap=temp[0].get_pixmap(dpi=200))
+    page.insert_image(
+        pymupdf.Rect(72, 220, 540, 220 + 468 * 380 / 480), pixmap=temp[0].get_pixmap(dpi=200)
+    )
     write(page, pymupdf.Rect(72, 200, 540, 218), 'Figure 1: Revenue by region', size=10, bold=True)
     write(page, pymupdf.Rect(72, 640, 540, 740),
           'North America remained our largest region. Revenue is attributed to a region based on '
           'the location of the customer.', size=10)  # fmt: skip
 
-    page = doc.new_page(width=PAGE_W, height=PAGE_H)  # scanned appendix: picture only, no text layer
+    page = doc.new_page(
+        width=PAGE_W, height=PAGE_H
+    )  # scanned appendix: picture only, no text layer
 
     def appendix(p):
         write(p, pymupdf.Rect(72, 72, 540, 95), 'Appendix B: Facility Leases', size=15, bold=True)
@@ -183,7 +238,13 @@ def make_acme_2021(path):
     page = new_page(doc, foot + '1')
     write(page, pymupdf.Rect(72, 200, 540, 250), 'ACME CORPORATION', size=28, bold=True, align=1)
     write(page, pymupdf.Rect(72, 270, 540, 300), 'ANNUAL REPORT ON FORM 10-K', size=16, align=1)
-    write(page, pymupdf.Rect(72, 310, 540, 335), 'For the fiscal year ended December 31, 2021', size=12, align=1)
+    write(
+        page,
+        pymupdf.Rect(72, 310, 540, 335),
+        'For the fiscal year ended December 31, 2021',
+        size=12,
+        align=1,
+    )
 
     page = new_page(doc, foot + '2')
     write(page, pymupdf.Rect(72, 72, 540, 95), 'Item 1. Business', size=14, bold=True)
@@ -214,7 +275,13 @@ def make_beta_2022(path):
     page = new_page(doc, foot + '1')
     write(page, pymupdf.Rect(72, 200, 540, 250), 'BETA SYSTEMS, INC.', size=28, bold=True, align=1)
     write(page, pymupdf.Rect(72, 270, 540, 300), 'ANNUAL REPORT ON FORM 10-K', size=16, align=1)
-    write(page, pymupdf.Rect(72, 310, 540, 335), 'For the fiscal year ended December 31, 2022', size=12, align=1)
+    write(
+        page,
+        pymupdf.Rect(72, 310, 540, 335),
+        'For the fiscal year ended December 31, 2022',
+        size=12,
+        align=1,
+    )
 
     page = new_page(doc, foot + '2')
     write(page, pymupdf.Rect(72, 72, 540, 95), 'Item 1. Business', size=14, bold=True)

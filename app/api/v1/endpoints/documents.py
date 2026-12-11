@@ -33,9 +33,19 @@ def upload_documents(files: list[UploadFile] = File(...)):
     for upload in files:
         try:
             doc, is_new = ingest_file(upload.filename, upload.file.read())
-            results.append({'id': doc['id'], 'filename': doc['filename'], 'is_new': is_new, 'error': None})
+            results.append({
+                'id': doc['id'],
+                'filename': doc['filename'],
+                'is_new': is_new,
+                'error': None,
+            })
         except ValueError as e:
-            results.append({'id': None, 'filename': upload.filename, 'is_new': False, 'error': str(e)})
+            results.append({
+                'id': None,
+                'filename': upload.filename,
+                'is_new': False,
+                'error': str(e),
+            })
     return results
 
 
@@ -66,7 +76,13 @@ def table_rows(doc_id: str, table_id: int):
     if table is None:
         raise HTTPException(status_code=404, detail='Table not found')
     rows = repo.table_rows(table_id, table['n_rows'])
-    return {'id': table_id, 'title': table['title'], 'page_no': table['page_no'], 'header': json.loads(table['header']), 'rows': rows}
+    return {
+        'id': table_id,
+        'title': table['title'],
+        'page_no': table['page_no'],
+        'header': json.loads(table['header']),
+        'rows': rows,
+    }
 
 
 @router.post('/{doc_id}/retry')

@@ -38,29 +38,45 @@ def split_sentences(answer: str) -> list[str]:
         line = line.strip().lstrip('-*• ').strip()
         if line:
             # split after . ! ? (and any [S1] markers that follow), but not inside numbers like 4.5
-            sentences += [s.strip() for s in re.split(r'(?<=[.!?])(?:\s*(?:\[S\d+\])+)?\s+(?=[A-Z])', line) if s.strip()]
+            sentences += [
+                s.strip()
+                for s in re.split(r'(?<=[.!?])(?:\s*(?:\[S\d+\])+)?\s+(?=[A-Z])', line)
+                if s.strip()
+            ]
     return sentences
 
 
 def check_sentence(sentence: str, sources: dict[int, dict]) -> dict:
     ids = [int(n) for n in MARKER.findall(sentence)]
     plain = MARKER.sub('', sentence).strip()
-    claim = {'text': sentence, 'status': 'verified', 'note': None, 'citations': [i for i in ids if i in sources]}
+    claim = {
+        'text': sentence,
+        'status': 'verified',
+        'note': None,
+        'citations': [i for i in ids if i in sources],
+    }
 
     if plain.lower().startswith('not in the documents') or plain.endswith(':'):
-        claim['status'] = 'note'  # a missing-info remark or an introduction ('The risks are:') makes no claim
+        claim['status'] = (
+            'note'  # a missing-info remark or an introduction ('The risks are:') makes no claim
+        )
     elif any(i not in sources for i in ids):
         claim.update(status='invalid_citation', note='Cites a source that was not provided')
     elif not ids:
         claim.update(status='uncited', note='No citation for this statement')
     elif plain.lower().startswith('calculated'):
-        claim.update(status='calculated', note="Computed by the model from the cited numbers; it is not quoted from a source")
+        claim.update(
+            status='calculated',
+            note='Computed by the model from the cited numbers; it is not quoted from a source',
+        )
     else:
         cited_numbers = set().union(*(numbers_in(sources[i]['text']) for i in ids))
         missing = sorted(numbers_in(plain) - cited_numbers)
         if missing:
             shown = ', '.join(f'{n:,.2f}'.rstrip('0').rstrip('.') for n in missing)
-            claim.update(status='number_not_found', note=f'Not found in the cited source(s): {shown}')
+            claim.update(
+                status='number_not_found', note=f'Not found in the cited source(s): {shown}'
+            )
     return claim
 
 

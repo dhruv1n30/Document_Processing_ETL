@@ -30,7 +30,8 @@ from app.transformation.chunking import transform_page
 def vision_budget_left(doc_id: str) -> bool:
     """Free-tier guard: at most MAX_VISION_PAGES_PER_DOC Gemini page-reads per document."""
     used = db.fetch_one(
-        "SELECT COUNT(*) AS n FROM llm_calls WHERE doc_id = ? AND purpose = 'vision' AND status = 'ok'", (doc_id,)
+        "SELECT COUNT(*) AS n FROM llm_calls WHERE doc_id = ? AND purpose = 'vision' AND status = 'ok'",
+        (doc_id,),
     )['n']
     return used < settings.MAX_VISION_PAGES_PER_DOC
 
@@ -46,10 +47,15 @@ def process_page(pdf: pymupdf.Document, doc: dict, page_no: int) -> None:
             if vision_budget_left(doc['id']):
                 vision.read_page_with_vision(page, data, doc['id'])
             else:
-                data.issues.append(('vision_skipped', f'Not read by Gemini: this document used its {settings.MAX_VISION_PAGES_PER_DOC} page-reads budget'))
+                data.issues.append((
+                    'vision_skipped',
+                    f'Not read by Gemini: this document used its {settings.MAX_VISION_PAGES_PER_DOC} page-reads budget',
+                ))
 
         chunks = transform_page(data)  # T
-        repo.save_page(doc['id'], doc['filename'], data, chunks, time.time() - started)  # L (checkpoint)
+        repo.save_page(
+            doc['id'], doc['filename'], data, chunks, time.time() - started
+        )  # L (checkpoint)
     except Exception as e:
         repo.mark_page_failed(doc['id'], page_no, str(e))
         raise
@@ -60,12 +66,17 @@ def build_profile(doc: dict) -> None:
     if doc['title']:
         return  # already done in an earlier run, do not spend quota twice
     repo.set_stage(doc['id'], 'profiling')
-    rows = db.fetch_all("SELECT text FROM chunks WHERE doc_id=? AND kind='text' ORDER BY page_no, id LIMIT 6", (doc['id'],))
+    rows = db.fetch_all(
+        "SELECT text FROM chunks WHERE doc_id=? AND kind='text' ORDER BY page_no, id LIMIT 6",
+        (doc['id'],),
+    )
     text = '\n'.join(r['text'] for r in rows)[:6000]
     if not text:
         return
     try:
-        profile = llm.generate_structured(PROFILE_PROMPT.format(text=text), DocProfile, 'profile', doc_id=doc['id'])
+        profile = llm.generate_structured(
+            PROFILE_PROMPT.format(text=text), DocProfile, 'profile', doc_id=doc['id']
+        )
     except llm.LLMError as e:
         repo.add_issue(doc['id'], None, 'profile_skipped', f'Title/summary not generated: {e}')
         return
@@ -99,9 +110,13 @@ def run_job(doc_id: str) -> None:
         attempts = repo.get_document(doc_id)['attempts'] + 1
         if attempts >= settings.MAX_ATTEMPTS:
             logger.error(f'{doc_id}: giving up after {attempts} attempts: {e}')
-            repo.mark_failed(doc_id, f'Gave up after {attempts} attempts. Last error: {e}', time.time() - started)
+            repo.mark_failed(
+                doc_id, f'Gave up after {attempts} attempts. Last error: {e}', time.time() - started
+            )
         else:
-            delay = max(e.delay, 10 * 2 ** (attempts - 1))  # exponential backoff, at least what Gemini asked for
+            delay = max(
+                e.delay, 10 * 2 ** (attempts - 1)
+            )  # exponential backoff, at least what Gemini asked for
             logger.warning(f'{doc_id}: {e} - retrying in {delay:.0f}s (attempt {attempts})')
             repo.requeue(doc_id, delay, str(e), seconds=time.time() - started)
     except Exception as e:

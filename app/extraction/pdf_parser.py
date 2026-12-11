@@ -48,7 +48,10 @@ def read_tables(page: pymupdf.Page, data: PageData) -> list[pymupdf.Rect]:
         rows = [[' '.join((cell or '').split()) for cell in row] for row in found.extract()]
         if len(rows) < 2 or len(rows[0]) < 2:
             # Too small to be a real table. Leave its text in the prose instead of losing it.
-            data.issues.append(('table_ignored', 'A 1-row or 1-column grid was treated as plain text'))
+            data.issues.append((
+                'table_ignored',
+                'A 1-row or 1-column grid was treated as plain text',
+            ))
             continue
 
         rect = pymupdf.Rect(found.bbox)
@@ -56,7 +59,9 @@ def read_tables(page: pymupdf.Page, data: PageData) -> list[pymupdf.Rect]:
             [to_fractions(cell, page.rect) if cell else None for cell in row.cells]
             for row in found.rows
         ]
-        data.tables.append(Table(rows=rows, bbox=to_fractions(rect, page.rect), cell_boxes=cell_boxes))
+        data.tables.append(
+            Table(rows=rows, bbox=to_fractions(rect, page.rect), cell_boxes=cell_boxes)
+        )
         table_rects.append(rect)
     return table_rects
 

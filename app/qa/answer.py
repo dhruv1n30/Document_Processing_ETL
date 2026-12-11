@@ -38,21 +38,41 @@ def public_source(source: dict) -> dict:
 
 
 def refusal(reason: str, claims: list[dict] | None = None, ratio: float | None = None) -> dict:
-    return {'status': 'refused', 'answer': REFUSAL_TEXT, 'reason': reason, 'claims': claims or [], 'verified_ratio': ratio}
+    return {
+        'status': 'refused',
+        'answer': REFUSAL_TEXT,
+        'reason': reason,
+        'claims': claims or [],
+        'verified_ratio': ratio,
+    }
 
 
 def judge(answer: str, sources: list[dict]) -> dict:
     """Decide: refused (by the model, or because nothing could be verified) or answered."""
     text = answer.strip()
     if text.upper().startswith('REFUSE'):
-        return refusal(text.split(':', 1)[1].strip() if ':' in text else 'The documents do not contain enough information.')
+        return refusal(
+            text.split(':', 1)[1].strip()
+            if ':' in text
+            else 'The documents do not contain enough information.'
+        )
 
     report = verify_answer(text, sources)
     if report['verified'] == 0:
-        return refusal('The drafted answer could not be verified against the cited sources, so it was withheld.', report['claims'], 0.0)
+        return refusal(
+            'The drafted answer could not be verified against the cited sources, so it was withheld.',
+            report['claims'],
+            0.0,
+        )
 
     ratio = report['verified'] / (report['verified'] + report['failed'])
-    return {'status': 'answered', 'answer': text, 'reason': None, 'claims': report['claims'], 'verified_ratio': round(ratio, 2)}
+    return {
+        'status': 'answered',
+        'answer': text,
+        'reason': None,
+        'claims': report['claims'],
+        'verified_ratio': round(ratio, 2),
+    }
 
 
 def save_query(query_id: int, result: dict, usage: dict, started: float) -> None:
@@ -86,7 +106,11 @@ def ask(question: str, doc_ids: list[str] | None = None) -> Iterator[dict]:
     searchable = retrieval.ready_document_ids(doc_ids)
     sources = retrieval.search(question, searchable) if searchable else []
     if not sources:  # nothing to base an answer on: refuse without spending any Gemini quota
-        reason = 'There is no ready document to search.' if not searchable else 'No passage in the documents matches this question.'
+        reason = (
+            'There is no ready document to search.'
+            if not searchable
+            else 'No passage in the documents matches this question.'
+        )
         yield finish(query_id, refusal(reason), [], usage, started)
         return
 
@@ -94,11 +118,16 @@ def ask(question: str, doc_ids: list[str] | None = None) -> Iterator[dict]:
 
     answer = ''
     try:
-        for piece in llm.stream_text(build_answer_prompt(question, sources), ANSWER_SYSTEM, 'answer', query_id, usage):
+        for piece in llm.stream_text(
+            build_answer_prompt(question, sources), ANSWER_SYSTEM, 'answer', query_id, usage
+        ):
             answer += piece
             yield {'event': 'token', 'data': piece}
     except llm.LLMError as e:
-        db.run("UPDATE queries SET status='error', reason=?, seconds=? WHERE id=?", (str(e)[:500], round(time.time() - started, 2), query_id))
+        db.run(
+            "UPDATE queries SET status='error', reason=?, seconds=? WHERE id=?",
+            (str(e)[:500], round(time.time() - started, 2), query_id),
+        )
         yield {'event': 'error', 'data': str(e)}
         return
 

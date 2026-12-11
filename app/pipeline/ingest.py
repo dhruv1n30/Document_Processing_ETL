@@ -13,7 +13,15 @@ from app.core import db
 from app.load import repository as repo
 from app.core.config import settings
 
-IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}  # e.g. DocVQA / PubTabNet images
+IMAGE_EXTENSIONS = {
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.bmp',
+    '.tif',
+    '.tiff',
+    '.webp',
+}  # e.g. DocVQA / PubTabNet images
 ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | {'.pdf'}
 
 
@@ -43,7 +51,9 @@ def ingest_file(filename: str, content: bytes) -> tuple[dict, bool]:
     filename = sanitize_filename(filename)
     ext = os.path.splitext(filename)[1].lower()
     if ext not in ALLOWED_EXTENSIONS:
-        raise ValueError(f'Unsupported file type {ext!r}. Use a PDF or an image ({", ".join(sorted(IMAGE_EXTENSIONS))}).')
+        raise ValueError(
+            f'Unsupported file type {ext!r}. Use a PDF or an image ({", ".join(sorted(IMAGE_EXTENSIONS))}).'
+        )
     if len(content) > settings.MAX_UPLOAD_MB * 1024 * 1024:
         raise ValueError(f'File is larger than {settings.MAX_UPLOAD_MB} MB.')
 
@@ -60,7 +70,9 @@ def ingest_file(filename: str, content: bytes) -> tuple[dict, bool]:
                 raise ValueError('The PDF is password protected.')
             page_count = pdf.page_count
             if page_count > settings.MAX_PAGES_PER_DOC:
-                raise ValueError(f'The file has {page_count} pages; the limit is {settings.MAX_PAGES_PER_DOC}.')
+                raise ValueError(
+                    f'The file has {page_count} pages; the limit is {settings.MAX_PAGES_PER_DOC}.'
+                )
     except ValueError:
         raise
     except Exception as e:

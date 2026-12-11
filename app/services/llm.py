@@ -59,7 +59,9 @@ def _check_cooldown() -> None:
     row = db.fetch_one('SELECT response FROM llm_cache WHERE key = ?', (COOLDOWN_KEY,))
     remaining = float(row['response']) - time.time() if row else 0
     if remaining > 0:
-        raise QuotaExceeded(f'Gemini rate limit hit earlier, cooling down ({remaining:.0f}s left)', delay=remaining)
+        raise QuotaExceeded(
+            f'Gemini rate limit hit earlier, cooling down ({remaining:.0f}s left)', delay=remaining
+        )
 
 
 def _reserve_call(purpose: str, doc_id: str | None, query_id: int | None, est_tokens: int) -> int:
@@ -100,7 +102,9 @@ def _reserve_call(purpose: str, doc_id: str | None, query_id: int | None, est_to
 def _finish_call(call_id: int, started: float, usage=None, error: Exception | None = None) -> dict:
     """Store tokens / time / outcome of a call. Returns the token numbers."""
     prompt = (usage.prompt_token_count or 0) if usage else 0
-    output = ((usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)) if usage else 0
+    output = (
+        ((usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)) if usage else 0
+    )
     db.run(
         'UPDATE llm_calls SET prompt_tokens=?, output_tokens=?, total_tokens=?, seconds=?, '
         'status=?, error=? WHERE id=?',
