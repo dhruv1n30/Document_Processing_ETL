@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Document ETL &amp; Cited Q&amp;A</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,18 +19,21 @@
     <button data-tab="ask">Ask</button>
     <button data-tab="usage">Usage</button>
   </nav>
-  <div id="quota" class="pill" title="Gemini free-tier budget used in the last 24 hours"></div>
+  <div id="quota" class="pill" title="Gemini calls used in the last 24 hours"></div>
 </header>
 
 <main>
   <!-- ============ LIBRARY ============ -->
   <section id="tab-library">
     <label id="dropzone" class="dropzone">
-      <input id="file-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp" hidden>
-      <strong>Drop PDFs or scanned images here</strong>
-      <span>or click to choose files. Processing runs in the background and survives failures.</span>
+      <input id="file-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp">
+      <svg class="dz-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <strong class="dz-title">Drag &amp; drop files to upload</strong>
+      <span class="dz-hint">PDF, PNG, JPG, TIFF, BMP or WebP · up to 50 MB each</span>
+      <span class="btn primary dz-btn">Browse files</span>
     </label>
-    <ul id="upload-messages" class="messages"></ul>
+    <p class="muted small dz-note">Uploads are processed in the background; closing this page won't stop them. Re-uploading the same file won't cost extra Gemini calls.</p>
+    <ul id="upload-messages" class="uploads" aria-live="polite"></ul>
 
     <table class="docs">
       <thead>
@@ -49,9 +55,9 @@
           <div class="muted small">Search in (none selected = all ready documents)</div>
           <div id="doc-picker" class="picker"></div>
         </div>
-        <div id="chat" class="chat"></div>
+        <div id="chat" class="chat" aria-live="polite"></div>
         <form id="ask-form" class="ask-form">
-          <textarea id="question" rows="2" placeholder="Ask about the documents, e.g. What was Acme's R&amp;D spending in fiscal 2022?"></textarea>
+          <textarea id="question" rows="2" aria-label="Your question" placeholder="Ask about the documents, e.g. What was Acme's R&amp;D spending in fiscal 2022?"></textarea>
           <button id="ask-button" type="submit">Ask</button>
         </form>
       </div>
